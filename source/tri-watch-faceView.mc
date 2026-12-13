@@ -15,6 +15,19 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         WatchFace.initialize();
     }
 
+    // Sporty palette: pure black background (saves AMOLED power) with a fluorescent green accent
+    private const COLOR_NEON = 0x39FF14;
+    private const COLOR_TEXT = 0xFFFFFF;
+    private const COLOR_MUTED = 0x9AA39A;
+    private const COLOR_DIVIDER = 0x1F6B12;
+    private const COLOR_GRID = 0x2E3A2E;
+    private const COLOR_TRACK = 0x2A2A2A;
+    private const COLOR_STEPS = 0x2D9BFF;
+    private const COLOR_CALORIES = 0xFF7A00;
+    private const COLOR_GOLD = 0xFFD600;
+    private const COLOR_WARN = 0xFFC400;
+    private const COLOR_ALERT = 0xFF3030;
+
     // Font sizes in pixels (used when vector fonts are available)
     private const DATE_FONT_SIZE = 36;
     private const TIME_FONT_SIZE = 100;
@@ -54,8 +67,8 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private const GRAPH_H_RATIO = 0.105;
     private const AXIS_LABEL_GAP = 4;
     private const GOAL_DASH_W = 4;
-    private const STEPS_COLOR = Graphics.COLOR_GREEN;
-    private const CALORIES_COLOR = Graphics.COLOR_ORANGE;
+    private const STEPS_COLOR = COLOR_STEPS;
+    private const CALORIES_COLOR = COLOR_CALORIES;
 
     private var _isSleeping as Boolean = false;
     private var _stepsHistory as Array<Number or Null> = [] as Array<Number or Null>;
@@ -119,10 +132,10 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         drawBattery(dc, center_x, height * BATTERY_Y_RATIO, stats.battery, stats.charging);
 
         // Date (year / month / day / weekday)
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * DATE_Y_RATIO, _dateFont, dateString, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * TIME_Y_RATIO, _timeFont, timeString, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Weekly history graph and monthly distances are refreshed once a minute
@@ -133,7 +146,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         }
 
         // Divider lines between the time, monthly and weekly sections
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_DIVIDER, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
         for (var i = 0; i < DIVIDER_Y_RATIOS.size(); i++) {
             var dividerY = (height * DIVIDER_Y_RATIOS[i]).toNumber();
@@ -142,7 +155,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
 
         // Monthly distance per sport, titled with the current month (e.g. "DEC TOTAL")
         var months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * DISTANCE_TITLE_Y_RATIO, _graphFont, months[(info.month as Number) - 1] + " TOTAL", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var labels = ["RUN (km)", "BIKE (km)", "SWIM (km)"];
         var meters = [_runMeters, _bikeMeters, _swimMeters];
@@ -151,9 +164,9 @@ class tri_watch_faceView extends WatchUi.WatchFace {
             var columnX = width * DISTANCE_COLUMNS_X_RATIO[i];
             var goal = getGoal(goalKeys[i]);
             var valueText = formatDistance(meters[i]) + (goal > 0 ? "/" + goal : "");
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(COLOR_MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(columnX, height * DISTANCE_LABEL_Y_RATIO, _graphFont, labels[i], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(columnX, height * DISTANCE_VALUE_Y_RATIO, _distanceFont, valueText, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             if (goal > 0) {
                 drawProgressBar(dc, columnX, height * DISTANCE_BAR_Y_RATIO, meters[i] / (goal * 1000.0));
@@ -163,7 +176,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         var graphY = (height * GRAPH_Y_RATIO).toNumber();
         var graphW = (width * GRAPH_W_RATIO).toNumber();
         var graphH = (height * GRAPH_H_RATIO).toNumber();
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_GRID, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
         dc.drawLine(graphX, graphY + graphH, graphX + graphW, graphY + graphH);
         dc.drawLine(graphX, graphY + graphH / 2, graphX + graphW, graphY + graphH / 2);
@@ -180,7 +193,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         drawLineGraph(dc, _caloriesHistory, caloriesMax, graphX, graphY, graphW, graphH, CALORIES_COLOR);
 
         // Title (like the monthly one) and legend; both series cover the last GRAPH_DAYS days, dashed lines are the daily goals
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * GRAPH_TITLE_Y_RATIO, _graphFont, "WEEKLY", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var legendY = graphY + graphH + GRAPH_FONT_SIZE;
         dc.setColor(STEPS_COLOR, Graphics.COLOR_TRANSPARENT);
@@ -234,13 +247,13 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private function drawProgressBar(dc as Dc, centerX as Numeric, centerY as Numeric, ratio as Float) as Void {
         var left = (centerX - DISTANCE_BAR_W / 2).toNumber();
         var top = (centerY - DISTANCE_BAR_H / 2).toNumber();
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_TRACK, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(left, top, DISTANCE_BAR_W, DISTANCE_BAR_H);
 
         var clamped = ratio > 1.0 ? 1.0 : ratio;
         var fillW = (DISTANCE_BAR_W * clamped).toNumber();
         if (fillW > 0) {
-            dc.setColor(ratio >= 1.0 ? Graphics.COLOR_GREEN : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(ratio >= 1.0 ? COLOR_GOLD : COLOR_NEON, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left, top, fillW, DISTANCE_BAR_H);
         }
     }
@@ -359,7 +372,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         var top = (centerY - BATTERY_BODY_H / 2).toNumber();
 
         // Outline and terminal nub
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawRoundedRectangle(left, top, BATTERY_BODY_W, BATTERY_BODY_H, 3);
         dc.fillRectangle(left + BATTERY_BODY_W, top + BATTERY_BODY_H / 4, BATTERY_NUB_W, BATTERY_BODY_H / 2);
@@ -382,15 +395,15 @@ class tri_watch_faceView extends WatchUi.WatchFace {
 
     private function getBatteryColor(battery as Float, charging as Boolean) as Number {
         if (charging) {
-            return Graphics.COLOR_GREEN;
+            return COLOR_NEON;
         }
         if (battery <= 20) {
-            return Graphics.COLOR_RED;
+            return COLOR_ALERT;
         }
         if (battery <= 50) {
-            return Graphics.COLOR_YELLOW;
+            return COLOR_WARN;
         }
-        return Graphics.COLOR_GREEN;
+        return COLOR_NEON;
     }
 
     // Lightning bolt drawn over the battery gauge while charging
