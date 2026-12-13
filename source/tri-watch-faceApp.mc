@@ -21,6 +21,10 @@ class tri_watch_faceApp extends Application.AppBase {
         return [ new tri_watch_faceView() ];
     }
 
+    function onSettingsChanged() as Void {
+        WatchUi.requestUpdate();
+    }
+
 }
 
 function getApp() as tri_watch_faceApp {

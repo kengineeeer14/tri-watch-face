@@ -1,0 +1,17 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.RunGoalKm" title="@Strings.RunGoalTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.BikeGoalKm" title="@Strings.BikeGoalTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.SwimGoalKm" title="@Strings.SwimGoalTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.StepsGoal" title="@Strings.StepsGoalTitle">
+        <settingConfig type="numeric" min="0" max="200000" />
+    </setting>
+    <setting propertyKey="@Properties.CalorieGoal" title="@Strings.CalorieGoalTitle">
+        <settingConfig type="numeric" min="0" max="20000" />
+    </setting>
+</settings>
