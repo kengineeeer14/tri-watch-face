@@ -1,0 +1,7 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <property id="RunGoalKm" type="number">120</property>
+    <property id="BikeGoalKm" type="number">250</property>
+    <property id="SwimGoalKm" type="number">15</property>
+    <property id="StepsGoal" type="number">10000</property>
+    <property id="CalorieGoal" type="number">2500</property>
+</properties>
