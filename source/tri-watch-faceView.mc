@@ -1,4 +1,3 @@
-import Toybox.Activity;
 import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
@@ -6,7 +5,6 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
-import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 class tri_watch_faceView extends WatchUi.WatchFace {
@@ -74,9 +72,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private var _stepsHistory as Array<Number or Null> = [] as Array<Number or Null>;
     private var _caloriesHistory as Array<Number or Null> = [] as Array<Number or Null>;
     private var _historyMinute as Number = -1;
-    private var _runMeters as Float = 0.0;
-    private var _bikeMeters as Float = 0.0;
-    private var _swimMeters as Float = 0.0;
+    private var _distances as MonthlyDistance = new MonthlyDistance();
     private var _distanceFont as FontType = Graphics.FONT_TINY;
     private var _dateFont as FontType = Graphics.FONT_MEDIUM;
     private var _graphFont as FontType = Graphics.FONT_XTINY;
@@ -142,7 +138,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         if (clockTime.min != _historyMinute) {
             _historyMinute = clockTime.min;
             updateHistory();
-            updateMonthlyDistances();
+            _distances.update();
         }
 
         // Divider lines between the time, monthly and weekly sections
@@ -158,7 +154,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * DISTANCE_TITLE_Y_RATIO, _graphFont, months[(info.month as Number) - 1] + " TOTAL", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var labels = ["RUN (km)", "BIKE (km)", "SWIM (km)"];
-        var meters = [_runMeters, _bikeMeters, _swimMeters];
+        var meters = [_distances.runMeters, _distances.bikeMeters, _distances.swimMeters];
         var goalKeys = ["RunGoalKm", "BikeGoalKm", "SwimGoalKm"];
         for (var i = 0; i < labels.size(); i++) {
             var columnX = width * DISTANCE_COLUMNS_X_RATIO[i];
@@ -200,35 +196,6 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         dc.drawText(center_x - 10, legendY, _graphFont, "STEPS", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(CALORIES_COLOR, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x + 10, legendY, _graphFont, "CAL", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    // Sums the distance of runs, rides and swims started since the beginning of the current month (local time)
-    private function updateMonthlyDistances() as Void {
-        var run = 0.0;
-        var bike = 0.0;
-        var swim = 0.0;
-        var dayOfMonth = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT).day as Number;
-        var since = Time.today().value() - (dayOfMonth - 1) * 86400;
-
-        var iterator = UserProfile.getUserActivityHistory();
-        var activity = iterator.next();
-        while (activity != null) {
-            var start = activity.startTime;
-            var distance = activity.distance;
-            if (start != null && distance != null && start.value() >= since) {
-                if (activity.type == Activity.SPORT_RUNNING) {
-                    run += distance;
-                } else if (activity.type == Activity.SPORT_CYCLING) {
-                    bike += distance;
-                } else if (activity.type == Activity.SPORT_SWIMMING) {
-                    swim += distance;
-                }
-            }
-            activity = iterator.next();
-        }
-        _runMeters = run;
-        _bikeMeters = bike;
-        _swimMeters = swim;
     }
 
     // Meters -> km as "12.3" ("123" from 100 km up, to keep the text short)
