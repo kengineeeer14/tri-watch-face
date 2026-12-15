@@ -8,14 +8,15 @@ import Toybox.UserProfile;
 
 // Month-to-date Run / Bike / Swim distance in meters.
 //
-// Run and Bike come from the weekly distance complications, which also include Edge and Zwift
-// activities synced to Garmin Connect. Only Run and Bike use this weekly mechanism: Swim has no
-// weekly complication. A complication only knows the current week, so the increase
-// since the previous reading is accumulated per month in Application.Storage.
-// The activity history on the watch is used as a lower bound (and is the only source for Swim).
+// - Run and Swim: only the watch's own activity history (getUserActivityHistory), counted by the
+//   recorded start time. They are not recorded on other devices, so nothing else is needed.
+// - Bike: also recorded on Edge and Zwift, which only reach the watch through the weekly bike
+//   distance complication (it includes activities synced to Garmin Connect). A complication only
+//   knows the current week, so the increase since the previous reading is accumulated per month in
+//   Application.Storage. The watch history is used as a lower bound.
 // Keep all data access in this class so the source can later be replaced (e.g. by Garmin Connect).
 //
-// Known limitations:
+// Known limitations (Bike only, because of the weekly complication):
 // - First install: the whole current week is counted as this month's distance if the week began
 //   this month (weeks are assumed to start on Monday), so a week spanning two months may include
 //   a little of last month's distance.
@@ -25,12 +26,11 @@ import Toybox.UserProfile;
 // - Week rollover: a complication only reports the current week. An activity recorded in the old week
 //   but synced after the week rolled over (e.g. Sunday's ride synced on Monday) never shows up
 //   and is lost.
-// - Swim: there is no weekly swim complication, so Swim only covers activities recorded on the
-//   watch itself (no Edge / Zwift).
+// Run and Swim are not affected, but they miss any activity not recorded on this watch, and are
+// limited to what the watch history still holds.
 class MonthlyDistance {
 
     private const KEY_MONTH = "distMonth";
-    private const KEY_RUN = "run";
     private const KEY_BIKE = "bike";
 
     var runMeters as Float = 0.0;
@@ -50,25 +50,22 @@ class MonthlyDistance {
         resetIfNewMonth(monthKey);
 
         var history = readHistory(since);
-        var run = accumulate(KEY_RUN, Complications.COMPLICATION_TYPE_WEEKLY_RUN_DISTANCE, weekStartedThisMonth);
         var bike = accumulate(KEY_BIKE, Complications.COMPLICATION_TYPE_WEEKLY_BIKE_DISTANCE, weekStartedThisMonth);
 
-        runMeters = run > history[0] ? run : history[0];
+        runMeters = history[0];
         bikeMeters = bike > history[1] ? bike : history[1];
         swimMeters = history[2];
     }
 
-    // A new month restarts the totals but keeps the last weekly reading, so the part of the
+    // A new month restarts the total but keeps the last weekly reading, so the part of the
     // current week that happened last month is not counted
     private function resetIfNewMonth(monthKey as Number) as Void {
         var stored = Application.Storage.getValue(KEY_MONTH);
         if (stored == monthKey) {
             return;
         }
-        Application.Storage.setValue(KEY_RUN + "Acc", 0.0);
         Application.Storage.setValue(KEY_BIKE + "Acc", 0.0);
         if (stored == null) {
-            Application.Storage.deleteValue(KEY_RUN + "Last");
             Application.Storage.deleteValue(KEY_BIKE + "Last");
         }
         Application.Storage.setValue(KEY_MONTH, monthKey);
