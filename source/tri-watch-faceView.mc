@@ -66,6 +66,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private const GRAPH_H_RATIO = 0.105;
     private const AXIS_LABEL_GAP = 4;
     private const LEGEND_SPACING = 55;
+    private const BORDER_WIDTH = 4;
     private const GOAL_DASH_W = 4;
     private const INTAKE_COLOR = COLOR_INTAKE;
     private const CALORIES_COLOR = COLOR_CALORIES;
@@ -210,6 +211,24 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         dc.drawText(center_x, legendY, _graphFont, "OUT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(WEIGHT_COLOR, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x + LEGEND_SPACING, legendY, _graphFont, "WT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        drawBalanceBorder(dc, width, height);
+    }
+
+    // Ring around the screen for today's balance: red when the intake exceeds the burned calories, blue otherwise.
+    // Nothing is drawn until today's intake has been entered, or in low-power mode (AMOLED burn-in protection).
+    private function drawBalanceBorder(dc as Dc, width as Number, height as Number) as Void {
+        if (_isSleeping || _intakeHistory.size() == 0 || _caloriesHistory.size() == 0) {
+            return;
+        }
+        var intake = _intakeHistory[_intakeHistory.size() - 1];
+        var burned = _caloriesHistory[_caloriesHistory.size() - 1];
+        if (intake == null || burned == null) {
+            return;
+        }
+        dc.setColor(intake > burned ? COLOR_ALERT : COLOR_INTAKE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(BORDER_WIDTH);
+        dc.drawCircle(width / 2, height / 2, (width < height ? width : height) / 2 - BORDER_WIDTH / 2);
     }
 
     // Meters -> km as "12.3" ("123" from 100 km up, to keep the text short)
