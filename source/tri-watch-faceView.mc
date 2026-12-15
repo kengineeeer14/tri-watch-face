@@ -65,7 +65,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private const GRAPH_W_RATIO = 0.56;
     private const GRAPH_H_RATIO = 0.105;
     private const AXIS_LABEL_GAP = 4;
-    private const LEGEND_SPACING = 55;
+    private const LEGEND_GAP = 12;
     private const BORDER_WIDTH = 4;
     private const GOAL_DASH_W = 4;
     private const INTAKE_COLOR = COLOR_INTAKE;
@@ -205,14 +205,32 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * GRAPH_TITLE_Y_RATIO, _graphFont, "WEEKLY", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var legendY = graphY + graphH + GRAPH_FONT_SIZE;
-        dc.setColor(INTAKE_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center_x - LEGEND_SPACING, legendY, _graphFont, "IN", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(CALORIES_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center_x, legendY, _graphFont, "OUT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(WEIGHT_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center_x + LEGEND_SPACING, legendY, _graphFont, "WT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawLegend(dc, center_x, legendY);
 
         drawBalanceBorder(dc, width, height);
+    }
+
+    // Legend centered on (centerX, y); IN and OUT also show today's values
+    private function drawLegend(dc as Dc, centerX as Number, y as Number) as Void {
+        var intake = _intakeHistory.size() > 0 ? _intakeHistory[_intakeHistory.size() - 1] : null;
+        var burned = _caloriesHistory.size() > 0 ? _caloriesHistory[_caloriesHistory.size() - 1] : null;
+        var texts = [
+            "IN " + (intake != null ? intake.format("%d") : "-"),
+            "OUT " + (burned != null ? burned.format("%d") : "-"),
+            "WT"
+        ];
+        var colors = [INTAKE_COLOR, CALORIES_COLOR, WEIGHT_COLOR];
+
+        var totalW = LEGEND_GAP * (texts.size() - 1);
+        for (var i = 0; i < texts.size(); i++) {
+            totalW += dc.getTextWidthInPixels(texts[i], _graphFont);
+        }
+        var x = centerX - totalW / 2;
+        for (var i = 0; i < texts.size(); i++) {
+            dc.setColor(colors[i], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, y, _graphFont, texts[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += dc.getTextWidthInPixels(texts[i], _graphFont) + LEGEND_GAP;
+        }
     }
 
     // Ring around the screen for today's balance: red when the intake exceeds the burned calories, blue otherwise.
