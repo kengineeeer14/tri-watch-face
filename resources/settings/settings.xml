@@ -8,10 +8,22 @@
     <setting propertyKey="@Properties.SwimGoalKm" title="@Strings.SwimGoalTitle">
         <settingConfig type="numeric" min="0" max="10000" />
     </setting>
-    <setting propertyKey="@Properties.StepsGoal" title="@Strings.StepsGoalTitle">
-        <settingConfig type="numeric" min="0" max="200000" />
+    <setting propertyKey="@Properties.IntakeGoal" title="@Strings.IntakeGoalTitle">
+        <settingConfig type="numeric" min="0" max="20000" />
     </setting>
     <setting propertyKey="@Properties.CalorieGoal" title="@Strings.CalorieGoalTitle">
         <settingConfig type="numeric" min="0" max="20000" />
+    </setting>
+    <setting propertyKey="@Properties.MealBreakfast" title="@Strings.MealBreakfastTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.MealLunch" title="@Strings.MealLunchTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.MealDinner" title="@Strings.MealDinnerTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.MealSnack" title="@Strings.MealSnackTitle">
+        <settingConfig type="numeric" min="0" max="10000" />
     </setting>
 </settings>

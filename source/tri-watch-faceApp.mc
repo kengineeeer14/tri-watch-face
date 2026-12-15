@@ -10,6 +10,7 @@ class tri_watch_faceApp extends Application.AppBase {
 
     // onStart() is called on application start up
     function onStart(state as Dictionary?) as Void {
+        new CalorieIntake().sync();
     }
 
     // onStop() is called when your application is exiting
@@ -22,6 +23,7 @@ class tri_watch_faceApp extends Application.AppBase {
     }
 
     function onSettingsChanged() as Void {
+        new CalorieIntake().sync();
         WatchUi.requestUpdate();
     }
 

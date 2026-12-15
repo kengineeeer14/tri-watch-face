@@ -20,8 +20,9 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private const COLOR_DIVIDER = 0x1F6B12;
     private const COLOR_GRID = 0x2E3A2E;
     private const COLOR_TRACK = 0x2A2A2A;
-    private const COLOR_STEPS = 0x2D9BFF;
+    private const COLOR_INTAKE = 0x2D9BFF;
     private const COLOR_CALORIES = 0xFF7A00;
+    private const COLOR_WEIGHT = 0xE040FB;
     private const COLOR_GOLD = 0xFFD600;
     private const COLOR_WARN = 0xFFC400;
     private const COLOR_ALERT = 0xFF3030;
@@ -64,15 +65,23 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     private const GRAPH_W_RATIO = 0.56;
     private const GRAPH_H_RATIO = 0.105;
     private const AXIS_LABEL_GAP = 4;
+    private const LEGEND_SPACING = 55;
     private const GOAL_DASH_W = 4;
-    private const STEPS_COLOR = COLOR_STEPS;
+    private const INTAKE_COLOR = COLOR_INTAKE;
     private const CALORIES_COLOR = COLOR_CALORIES;
+    private const WEIGHT_COLOR = COLOR_WEIGHT;
+    // Weight line is drawn in the middle 80% of the graph and spans at least this range (grams)
+    private const WEIGHT_MIN_SPAN = 1500;
+    private const WEIGHT_FILL = 0.8;
 
     private var _isSleeping as Boolean = false;
-    private var _stepsHistory as Array<Number or Null> = [] as Array<Number or Null>;
+    private var _intakeHistory as Array<Number or Null> = [] as Array<Number or Null>;
     private var _caloriesHistory as Array<Number or Null> = [] as Array<Number or Null>;
     private var _historyMinute as Number = -1;
     private var _distances as MonthlyDistance = new MonthlyDistance();
+    private var _intake as CalorieIntake = new CalorieIntake();
+    private var _weight as WeightLog = new WeightLog();
+    private var _weightHistory as Array<Number or Null> = [] as Array<Number or Null>;
     private var _distanceFont as FontType = Graphics.FONT_TINY;
     private var _dateFont as FontType = Graphics.FONT_MEDIUM;
     private var _graphFont as FontType = Graphics.FONT_XTINY;
@@ -178,24 +187,29 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         dc.drawLine(graphX, graphY + graphH / 2, graphX + graphW, graphY + graphH / 2);
         dc.drawLine(graphX, graphY, graphX + graphW, graphY);
         // Axis max includes the daily goal so the goal line always stays inside the graph
-        var stepsGoal = getGoal("StepsGoal");
+        var intakeGoal = getGoal("IntakeGoal");
         var caloriesGoal = getGoal("CalorieGoal");
-        var stepsMax = getMaxValue(_stepsHistory, stepsGoal);
-        var caloriesMax = getMaxValue(_caloriesHistory, caloriesGoal);
-        drawAxisLabels(dc, graphX, graphY, graphW, graphH, stepsMax, caloriesMax);
-        drawGoalLine(dc, stepsGoal, stepsMax, graphX, graphY, graphW, graphH, STEPS_COLOR);
-        drawGoalLine(dc, caloriesGoal, caloriesMax, graphX, graphY, graphW, graphH, CALORIES_COLOR);
-        drawLineGraph(dc, _stepsHistory, stepsMax, graphX, graphY, graphW, graphH, STEPS_COLOR);
-        drawLineGraph(dc, _caloriesHistory, caloriesMax, graphX, graphY, graphW, graphH, CALORIES_COLOR);
+        // Intake and burned calories share one axis so the two lines are directly comparable
+        var maxValue = getMaxValue(_caloriesHistory, getMaxValue(_intakeHistory, intakeGoal > caloriesGoal ? intakeGoal : caloriesGoal));
+        drawAxisLabels(dc, graphX, graphY, graphW, graphH, maxValue);
+        drawGoalLine(dc, intakeGoal, maxValue, graphX, graphY, graphW, graphH, INTAKE_COLOR);
+        drawGoalLine(dc, caloriesGoal, maxValue, graphX, graphY, graphW, graphH, CALORIES_COLOR);
+        drawLineGraph(dc, _intakeHistory, 0, maxValue, graphX, graphY, graphW, graphH, INTAKE_COLOR);
+        drawLineGraph(dc, _caloriesHistory, 0, maxValue, graphX, graphY, graphW, graphH, CALORIES_COLOR);
+        // Weight has no axis labels on purpose: only its trend is shown, on its own auto-fitted scale
+        var weightRange = getWeightRange(_weightHistory);
+        drawLineGraph(dc, _weightHistory, weightRange[0], weightRange[1], graphX, graphY, graphW, graphH, WEIGHT_COLOR);
 
-        // Title (like the monthly one) and legend; both series cover the last GRAPH_DAYS days, dashed lines are the daily goals
+        // Title (like the monthly one) and legend; all series cover the last GRAPH_DAYS days, dashed lines are the daily goals
         dc.setColor(COLOR_NEON, Graphics.COLOR_TRANSPARENT);
         dc.drawText(center_x, height * GRAPH_TITLE_Y_RATIO, _graphFont, "WEEKLY", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         var legendY = graphY + graphH + GRAPH_FONT_SIZE;
-        dc.setColor(STEPS_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center_x - 10, legendY, _graphFont, "STEPS", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(INTAKE_COLOR, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(center_x - LEGEND_SPACING, legendY, _graphFont, "IN", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(CALORIES_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(center_x + 10, legendY, _graphFont, "CAL", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(center_x, legendY, _graphFont, "OUT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(WEIGHT_COLOR, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(center_x + LEGEND_SPACING, legendY, _graphFont, "WT", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Meters -> km as "12.3" ("123" from 100 km up, to keep the text short)
@@ -225,9 +239,8 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         }
     }
 
-    // Builds the last GRAPH_DAYS days (oldest to newest) ending with today's live values
+    // Builds the last GRAPH_DAYS days (oldest to newest) ending with today's live burned calories and the manually entered intake
     private function updateHistory() as Void {
-        var steps = [] as Array<Number or Null>;
         var calories = [] as Array<Number or Null>;
         var todayStart = Time.today().value();
         var history = ActivityMonitor.getHistory();
@@ -239,34 +252,28 @@ class tri_watch_faceView extends WatchUi.WatchFace {
                 if (startOfDay != null && startOfDay.value() >= todayStart) {
                     continue;
                 }
-                steps.add(day.steps);
                 calories.add(day.calories);
             }
         }
 
         var today = ActivityMonitor.getInfo();
-        steps.add(today.steps);
         calories.add(today.calories);
 
-        if (steps.size() > GRAPH_DAYS) {
-            steps = steps.slice(steps.size() - GRAPH_DAYS, null);
+        if (calories.size() > GRAPH_DAYS) {
             calories = calories.slice(calories.size() - GRAPH_DAYS, null);
         }
-        _stepsHistory = steps;
+        _intakeHistory = _intake.getHistory(GRAPH_DAYS);
+        _weight.sync();
+        _weightHistory = _weight.getHistory(GRAPH_DAYS);
         _caloriesHistory = calories;
     }
 
-    // Steps scale on the left and calories scale on the right, at the top and middle gridlines
-    private function drawAxisLabels(dc as Dc, x as Number, y as Number, w as Number, h as Number, stepsMax as Number, caloriesMax as Number) as Void {
+    // Shared scale on the left, at the top and middle gridlines
+    private function drawAxisLabels(dc as Dc, x as Number, y as Number, w as Number, h as Number, maxValue as Number) as Void {
         var midY = y + h / 2;
-
-        dc.setColor(STEPS_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x - AXIS_LABEL_GAP, y, _graphFont, formatAxisValue(stepsMax), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x - AXIS_LABEL_GAP, midY, _graphFont, formatAxisValue(stepsMax / 2), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-
-        dc.setColor(CALORIES_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + w + AXIS_LABEL_GAP, y, _graphFont, formatAxisValue(caloriesMax), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x + w + AXIS_LABEL_GAP, midY, _graphFont, formatAxisValue(caloriesMax / 2), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(COLOR_MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x - AXIS_LABEL_GAP, y, _graphFont, formatAxisValue(maxValue), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(x - AXIS_LABEL_GAP, midY, _graphFont, formatAxisValue(maxValue / 2), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Largest of the values and the goal, at least 1 so an all-zero series still maps onto the baseline
@@ -303,8 +310,34 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         }
     }
 
-    // Draws values (oldest first, right-aligned to GRAPH_DAYS slots) as a line scaled from 0 to maxValue
-    private function drawLineGraph(dc as Dc, values as Array<Number or Null>, maxValue as Number, x as Number, y as Number, w as Number, h as Number, color as Number) as Void {
+    // [min, max] of the weight axis: centered on the data, padded so the line stays inside the graph,
+    // and wide enough that normal day-to-day fluctuation does not look like a big change
+    private function getWeightRange(values as Array<Number or Null>) as Array<Number> {
+        var lo = 0;
+        var hi = 0;
+        var found = false;
+        for (var i = 0; i < values.size(); i++) {
+            var v = values[i];
+            if (v == null) {
+                continue;
+            }
+            lo = !found || v < lo ? v : lo;
+            hi = !found || v > hi ? v : hi;
+            found = true;
+        }
+        if (!found) {
+            return [0, 1] as Array<Number>;
+        }
+        var span = ((hi - lo) / WEIGHT_FILL).toNumber();
+        if (span < WEIGHT_MIN_SPAN) {
+            span = WEIGHT_MIN_SPAN;
+        }
+        var min = (lo + hi) / 2 - span / 2;
+        return [min, min + span] as Array<Number>;
+    }
+
+    // Draws values (oldest first, right-aligned to GRAPH_DAYS slots) as a line scaled from minValue to maxValue
+    private function drawLineGraph(dc as Dc, values as Array<Number or Null>, minValue as Number, maxValue as Number, x as Number, y as Number, w as Number, h as Number, color as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         var firstSlot = GRAPH_DAYS - values.size();
@@ -318,7 +351,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
                 continue;
             }
             var px = x + (w * (firstSlot + i) / (GRAPH_DAYS - 1)).toNumber();
-            var py = y + h - (h * v.toFloat() / maxValue).toNumber();
+            var py = y + h - (h * (v - minValue).toFloat() / (maxValue - minValue)).toNumber();
             if (prevX != null && prevY != null) {
                 dc.drawLine(prevX as Number, prevY as Number, px, py);
             }

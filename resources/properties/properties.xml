@@ -2,6 +2,10 @@
     <property id="RunGoalKm" type="number">120</property>
     <property id="BikeGoalKm" type="number">250</property>
     <property id="SwimGoalKm" type="number">15</property>
-    <property id="StepsGoal" type="number">10000</property>
+    <property id="IntakeGoal" type="number">2000</property>
     <property id="CalorieGoal" type="number">2500</property>
+    <property id="MealBreakfast" type="number">0</property>
+    <property id="MealLunch" type="number">0</property>
+    <property id="MealDinner" type="number">0</property>
+    <property id="MealSnack" type="number">0</property>
 </properties>

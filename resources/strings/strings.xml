@@ -3,6 +3,10 @@
     <string id="RunGoalTitle">Run monthly goal (km)</string>
     <string id="BikeGoalTitle">Bike monthly goal (km)</string>
     <string id="SwimGoalTitle">Swim monthly goal (km)</string>
-    <string id="StepsGoalTitle">Daily steps goal</string>
-    <string id="CalorieGoalTitle">Daily calories goal (kcal)</string>
+    <string id="IntakeGoalTitle">Daily calorie intake goal (kcal)</string>
+    <string id="CalorieGoalTitle">Daily calories burned goal (kcal)</string>
+    <string id="MealBreakfastTitle">Today's breakfast (kcal)</string>
+    <string id="MealLunchTitle">Today's lunch (kcal)</string>
+    <string id="MealDinnerTitle">Today's dinner (kcal)</string>
+    <string id="MealSnackTitle">Today's snacks (kcal)</string>
 </strings>
