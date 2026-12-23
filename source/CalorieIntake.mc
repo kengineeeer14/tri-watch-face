@@ -53,13 +53,19 @@ class CalorieIntake {
         Application.Storage.setValue(KEY_SNAPSHOT, fields as Array<Application.Storage.ValueType>);
     }
 
-    // Intake of the last `days` days, oldest to newest and ending with today (null = nothing entered)
+    // Intake of the last `days` days, oldest to newest and ending with today.
+    // Past days with nothing entered are null; today counts as 0 so the IN value and the balance ring
+    // stay visible after midnight, before the first meal of the new day is entered.
     function getHistory(days as Number) as Array<Number or Null> {
         var log = readLog();
         var result = [] as Array<Number or Null>;
         for (var i = days - 1; i >= 0; i--) {
             var value = log[dayKey(i)];
-            result.add(value instanceof Number ? value : null);
+            if (value instanceof Number) {
+                result.add(value);
+            } else {
+                result.add(i == 0 ? 0 : null);
+            }
         }
         return result;
     }

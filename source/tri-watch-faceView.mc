@@ -234,7 +234,7 @@ class tri_watch_faceView extends WatchUi.WatchFace {
     }
 
     // Ring around the screen for today's balance: red when the intake exceeds the burned calories, blue otherwise.
-    // Nothing is drawn until today's intake has been entered, or in low-power mode (AMOLED burn-in protection).
+    // Nothing is drawn in low-power mode (AMOLED burn-in protection).
     private function drawBalanceBorder(dc as Dc, width as Number, height as Number) as Void {
         if (_isSleeping || _intakeHistory.size() == 0 || _caloriesHistory.size() == 0) {
             return;
@@ -299,6 +299,8 @@ class tri_watch_faceView extends WatchUi.WatchFace {
         if (calories.size() > GRAPH_DAYS) {
             calories = calories.slice(calories.size() - GRAPH_DAYS, null);
         }
+        // Also sync here so settings applied without an onSettingsChanged callback are still recorded
+        _intake.sync();
         _intakeHistory = _intake.getHistory(GRAPH_DAYS);
         _weight.sync();
         _weightHistory = _weight.getHistory(GRAPH_DAYS);
